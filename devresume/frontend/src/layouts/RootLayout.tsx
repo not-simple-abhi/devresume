@@ -1,15 +1,18 @@
 import { Outlet, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
 import Navbar from '@/components/layout/Navbar'
-import { cn } from '@/lib/utils'
 
 export default function RootLayout() {
   const { pathname } = useLocation()
-  const isLanding = pathname === '/'
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   return (
-    <div className={cn('min-h-screen flex flex-col', isLanding ? '' : 'page-bg')}>
+    <div className="site-shell">
       <Navbar />
-      <main key={pathname} className="flex-1 animate-page-in">
+      <main id="main-content">
         <Outlet />
       </main>
     </div>

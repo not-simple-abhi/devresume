@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form'
+import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link, useNavigate } from 'react-router-dom'
@@ -26,6 +26,34 @@ const inputBase =
 const inputNormal = `${inputBase} border-gray-200 dark:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500`
 const inputError  = `${inputBase} border-red-300 dark:border-red-700 focus:border-red-400 bg-red-50 dark:bg-red-950/40`
 
+const Field = ({
+    label, name, type = 'text', placeholder, error, registration, autoComplete,
+  }: {
+    label: string
+    name: keyof FormData
+    type?: string
+    placeholder: string
+    error?: string
+    registration: UseFormRegisterReturn
+    autoComplete: string
+  }) => (
+    <div>
+      <label htmlFor={name} className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{label}</label>
+      <input
+        {...registration}
+        id={name}
+        autoComplete={autoComplete}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${name}-error` : undefined}
+        type={type}
+        placeholder={placeholder}
+        className={error ? inputError : inputNormal}
+      />
+      {error && <p id={`${name}-error`} className="mt-1 text-xs text-red-500">{error}</p>}
+    </div>
+  )
+
+
 export default function SignupPage() {
   const { login }  = useAuthStore()
   const navigate   = useNavigate()
@@ -48,37 +76,17 @@ export default function SignupPage() {
     }
   }
 
-  const Field = ({
-    label, name, type = 'text', placeholder, error,
-  }: {
-    label: string
-    name: keyof FormData
-    type?: string
-    placeholder: string
-    error?: string
-  }) => (
-    <div>
-      <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{label}</label>
-      <input
-        {...register(name)}
-        type={type}
-        placeholder={placeholder}
-        className={error ? inputError : inputNormal}
-      />
-      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
-    </div>
-  )
 
   return (
     <>
-      <h1 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Create your account</h1>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">Start analyzing your resume for free</p>
+      <h1 className="mb-2">Create your account</h1>
+      <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Save your reviews and compare drafts.</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <Field label="Full name"        name="name"            placeholder="John Doe"            error={errors.name?.message} />
-        <Field label="Email"            name="email"           type="email"    placeholder="you@example.com"   error={errors.email?.message} />
-        <Field label="Password"         name="password"        type="password" placeholder="Min. 8 characters" error={errors.password?.message} />
-        <Field label="Confirm password" name="confirmPassword" type="password" placeholder="Repeat password"   error={errors.confirmPassword?.message} />
+        <Field label="Full name"        name="name" registration={register('name')} autoComplete="name"            placeholder="John Doe"            error={errors.name?.message} />
+        <Field label="Email"            name="email" registration={register('email')} autoComplete="email"           type="email"    placeholder="you@example.com"   error={errors.email?.message} />
+        <Field label="Password"         name="password" registration={register('password')} autoComplete="new-password"        type="password" placeholder="Min. 8 characters" error={errors.password?.message} />
+        <Field label="Confirm password" name="confirmPassword" registration={register('confirmPassword')} autoComplete="new-password" type="password" placeholder="Repeat password"   error={errors.confirmPassword?.message} />
 
         {serverErr && (
           <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg px-3 py-2">

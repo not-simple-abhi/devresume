@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { AlertTriangle, CheckCircle2, Star, Flag, RefreshCw, Sparkles } from 'lucide-react'
-import { useReviewStore } from '@/store/review.store'
+import { AlertTriangle, CheckCircle2, Star, Flag, RefreshCw } from 'lucide-react'
+import { useAnalysis } from '@/hooks/useAnalysis'
 import Card from '@/components/ui/Card'
 import Tabs from '@/components/ui/Tabs'
 import Badge from '@/components/ui/Badge'
-import Button from '@/components/ui/Button'
 import EmptyState from '@/components/ui/EmptyState'
 import { cn } from '@/lib/utils'
 
@@ -51,7 +50,7 @@ function ReadinessBanner({ status }: { status: string }) {
 
 // ─── Recruiter tab ────────────────────────────────────────────────────────────
 function RecruiterTab() {
-  const { activeReport } = useReviewStore()
+  const { activeReport } = useAnalysis()
   if (!activeReport) return null
   const { recruiter } = activeReport.aiAnalysis
 
@@ -158,7 +157,7 @@ function RecruiterTab() {
 
 // ─── Grammar tab ──────────────────────────────────────────────────────────────
 function GrammarTab() {
-  const { activeReport } = useReviewStore()
+  const { activeReport } = useAnalysis()
   if (!activeReport) return null
   const { grammar } = activeReport.aiAnalysis
 
@@ -245,29 +244,20 @@ function GrammarTab() {
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function InsightsPage() {
   const [tab, setTab] = useState('recruiter')
-  const { activeReport } = useReviewStore()
+  const { activeReport } = useAnalysis()
 
   if (!activeReport) {
-    return <EmptyState title="No analysis loaded" description="Upload a resume to see AI insights." />
+    return <EmptyState title="No analysis loaded" description="Upload a resume to see writing feedback." />
   }
 
   return (
     <div className="space-y-0 animate-fade-in">
-      <div className="flex items-start justify-between mb-4 flex-wrap gap-3">
-        <div className="flex items-center gap-2">
-          <Sparkles size={18} className="text-blue-500 dark:text-blue-400" />
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">AI Insights</h1>
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-              Deep analysis and actionable feedback generated for{' '}
-              <span className="text-gray-700 dark:text-gray-300 font-semibold">'Senior Frontend Engineer'</span> role.
-            </p>
-          </div>
-        </div>
-        <Button variant="secondary" size="sm" icon={<RefreshCw size={13} />}>Re-run Analysis</Button>
-      </div>
+      <header className="page-heading review-heading">
+        <h1>Writing feedback</h1>
+        <p>Read the recruiter’s perspective and find spots where your wording could be clearer.</p>
+      </header>
 
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
+      <div className="paper-card overflow-hidden">
         <Tabs
           tabs={[
             { id: 'recruiter', label: 'Recruiter Perspective' },

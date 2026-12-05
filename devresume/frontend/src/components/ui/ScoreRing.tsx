@@ -1,4 +1,5 @@
 import { scoreColor, scoreLabel } from '@/lib/utils'
+import { useAnimatedCount } from '@/hooks/useAnimatedCount'
 
 interface ScoreRingProps {
   score: number
@@ -26,6 +27,7 @@ export default function ScoreRing({
   const offset = circumference - (score / 100) * circumference
   const color = scoreColor(score)
   const displayLabel = label ?? scoreLabel(score)
+  const animatedScore = useAnimatedCount(score, 1100)
 
   return (
     <div className={`flex flex-col items-center gap-1 ${className}`} aria-label={`Score: ${score} out of 100, ${displayLabel}`}>
@@ -64,10 +66,10 @@ export default function ScoreRing({
         {/* Center text */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span
-            className={`font-mono-data font-bold leading-none ${fontSize}`}
+            className={`font-mono-data font-bold leading-none ${fontSize} transition-all duration-300`}
             style={{ color }}
           >
-            {score}
+            {animatedScore}
           </span>
         </div>
       </div>

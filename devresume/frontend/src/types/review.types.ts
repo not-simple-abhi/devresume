@@ -68,8 +68,15 @@ export interface GrammarAnalysis {
   writingQuality: 'excellent' | 'good' | 'average' | 'poor'
 }
 
+export interface MissingSkillItem {
+  skill: string
+  reason?: string
+  priority?: 'high' | 'medium' | 'low'
+  jd_required?: boolean
+}
+
 export interface SkillsAnalysis {
-  missingSkills: string[]
+  missingSkills: (string | MissingSkillItem)[]
   learningRoadmap: string[]
   quickWins: string[]
   longTermGoals: string[]
@@ -103,6 +110,38 @@ export interface ReviewReport {
   aiAnalysis: AIAnalysis
   parsedInfo: ParsedInfo
   reviewId?: string
+  ragContext?: RAGContext
+}
+
+
+export interface JDAnalysis {
+  jdMatchScore:    number
+  matchedKeywords: string[]
+  missingKeywords: string[]
+  topPriority:     string[]
+  totalJDKeywords: number
+}
+
+export interface PeerProfile {
+  overallScore: number
+  atsScore:     number
+  skillCount:   number
+  summary:      string
+  similarity:   number
+}
+
+export interface PeerBenchmark {
+  peerAvgOverall: number | null
+  peerAvgAts:     number | null
+  peerAvgSkills:  number | null
+  peers:          PeerProfile[]
+}
+
+export interface RAGContext {
+  jdAnalysis:        JDAnalysis | null
+  hasPeerBenchmark:  boolean
+  peerCount:         number
+  peerBenchmark?:    PeerBenchmark | null
 }
 
 export interface SavedReview {

@@ -5,7 +5,7 @@ import { QUERY_KEYS } from '@/lib/constants'
 export function useHistory() {
   return useQuery({
     queryKey: QUERY_KEYS.history,
-    queryFn: reviewApi.getHistory,
+    queryFn:  reviewApi.getHistory,
     staleTime: 1000 * 60 * 5,
   })
 }
@@ -13,20 +13,24 @@ export function useHistory() {
 export function useReviewById(id: string) {
   return useQuery({
     queryKey: QUERY_KEYS.review(id),
-    queryFn: () => reviewApi.getById(id),
-    enabled: !!id,
+    queryFn:  () => reviewApi.getById(id),
+    enabled:  !!id,
     staleTime: 1000 * 60 * 10,
   })
 }
 
 export function useAnalyzeGuest() {
-  return useMutation({ mutationFn: reviewApi.analyzeGuest })
+  return useMutation({
+    mutationFn: ({ file, jobDescription }: { file: File; jobDescription?: string }) =>
+      reviewApi.analyzeGuest(file, jobDescription),
+  })
 }
 
 export function useAnalyzeAndSave() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: reviewApi.analyzeAndSave,
+    mutationFn: ({ file, jobDescription }: { file: File; jobDescription?: string }) =>
+      reviewApi.analyzeAndSave(file, jobDescription),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: QUERY_KEYS.history })
     },
@@ -47,9 +51,7 @@ export function useDeleteReview() {
       return { prev }
     },
     onError: (_err, _id, context) => {
-      if (context?.prev) {
-        qc.setQueryData(QUERY_KEYS.history, context.prev)
-      }
+      if (context?.prev) qc.setQueryData(QUERY_KEYS.history, context.prev)
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: QUERY_KEYS.history })

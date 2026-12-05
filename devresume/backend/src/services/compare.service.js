@@ -2,10 +2,11 @@ import prisma from '../database/client.js';
 
 
 export const compareReviews = async (reviewId1, reviewId2, userId) => {
-  const [review1, review2] = await Promise.all([
-    prisma.review.findFirst({ where: { id: reviewId1, userId } }),
-    prisma.review.findFirst({ where: { id: reviewId2, userId } }),
-  ]);
+  const reviews = await prisma.review.findMany({
+    where: { id: { in: [reviewId1, reviewId2] }, userId },
+  });
+  const review1 = reviews.find((review) => review.id === reviewId1);
+  const review2 = reviews.find((review) => review.id === reviewId2);
 
   if (!review1 || !review2) {
     const error = new Error('One or both reviews not found');
@@ -22,7 +23,7 @@ export const compareReviews = async (reviewId1, reviewId2, userId) => {
       resumeName: review1.resumeName,
       atsScore: review1.atsScore,
       overallScore: score1,
-      detailedScores: review1.reportJson.detailedScores,
+      detailedScores: review1.reportJson.deterministicAnalysis?.breakdown ?? review1.reportJson.detailedScores ?? {},
       date: review1.createdAt,
     },
     review2: {
@@ -30,7 +31,7 @@ export const compareReviews = async (reviewId1, reviewId2, userId) => {
       resumeName: review2.resumeName,
       atsScore: review2.atsScore,
       overallScore: score2,
-      detailedScores: review2.reportJson.detailedScores,
+      detailedScores: review2.reportJson.deterministicAnalysis?.breakdown ?? review2.reportJson.detailedScores ?? {},
       date: review2.createdAt,
     },
     differences: {

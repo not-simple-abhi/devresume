@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { CheckCircle2, Circle, Sparkles, X, Check, Layers, Lightbulb } from 'lucide-react'
-import { useReviewStore } from '@/store/review.store'
+import { PencilLine, Layers, Lightbulb, Copy } from 'lucide-react'
+import { useAnalysis } from '@/hooks/useAnalysis'
 import Card from '@/components/ui/Card'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
@@ -51,27 +51,20 @@ function ProjectCard({
   project: { title: string; score: number; maxScore: number; issues: string[] }
   aiSuggestion?: AISuggestion
 }) {
-  const [applied,   setApplied]   = useState(false)
-  const [discarded, setDiscarded] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const [copyStatus, setCopyStatus] = useState('')
   const pct    = Math.round((project.score / project.maxScore) * 100)
   const impact: 'HIGH IMPACT' | 'MEDIUM IMPACT' | 'LOW IMPACT' =
     pct >= 75 ? 'HIGH IMPACT' : pct >= 50 ? 'MEDIUM IMPACT' : 'LOW IMPACT'
 
-  const mockStack = project.title.toLowerCase().includes('micro')
-    ? ['Kubernetes', 'Go', 'PostgreSQL', 'gRPC']
-    : project.title.toLowerCase().includes('parking')
-    ? ['MongoDB', 'Express', 'React', 'Node.js']
-    : project.title.toLowerCase().includes('student')
-    ? ['Flask', 'MySQL', 'Python']
-    : ['Node.js', 'TypeScript', 'MongoDB']
-
-  const metrics = [
-    { label: 'Quantified outcomes (e.g., "Reduced latency by 40%")', done: pct >= 75 },
-    { label: 'Clear business value demonstrated',                      done: pct >= 65 },
-    { label: 'Mentioned user scale/traffic',                           done: pct >= 85 },
-  ]
-
-  const showImproved = aiSuggestion && !discarded && !applied
+  const copyRewrite = async (rewrite: string) => {
+    try {
+      await navigator.clipboard.writeText(rewrite)
+      setCopyStatus('Copied')
+    } catch {
+      setCopyStatus('Couldn’t copy. Select the text to copy it manually.')
+    }
+  }
 
   return (
     <Card padding="none" className="overflow-hidden">
@@ -99,29 +92,9 @@ function ProjectCard({
       </div>
 
       {/* Body */}
-      <div className="grid md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-gray-100 dark:divide-gray-800">
+      <div className={cn('grid divide-y divide-gray-100 dark:divide-gray-800', aiSuggestion && 'md:grid-cols-2 md:divide-y-0 md:divide-x')}>
         {/* Left */}
         <div className="px-5 py-4 space-y-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-3">Metrics &amp; Impact</p>
-            <ul className="space-y-2.5">
-              {metrics.map(({ label, done }) => (
-                <li key={label} className="flex items-start gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {done
-                    ? <CheckCircle2 size={14} className="text-blue-500 dark:text-blue-400 mt-0.5 shrink-0" />
-                    : <Circle      size={14} className="text-gray-300 dark:text-gray-600 mt-0.5 shrink-0" />
-                  }
-                  <span className={done ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400 dark:text-gray-600'}>{label}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-2.5">Tech Stack</p>
-            <div className="flex flex-wrap gap-1.5">
-              {mockStack.map((t) => <Badge key={t} variant="gray" size="sm">{t}</Badge>)}
-            </div>
-          </div>
           {project.issues.length > 0 && (
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-2.5">Issues Found</p>
@@ -138,69 +111,40 @@ function ProjectCard({
           <ProgressBar value={project.score} max={project.maxScore} />
         </div>
 
-        {/* Right */}
-        <div className="px-5 py-4 space-y-4">
-          {showImproved ? (
-            <>
-              <div className="flex justify-end">
-                <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-full font-semibold">
-                  <Sparkles size={10} /> AI Optimized
-                </span>
-              </div>
-              {aiSuggestion.current_issue && (
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-1.5">Current Issue</p>
-                  <p className="text-sm font-medium text-red-400 line-through leading-relaxed">{aiSuggestion.current_issue}</p>
-                </div>
-              )}
-              {aiSuggestion.improved_description && (
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-blue-500 dark:text-blue-400 mb-1.5">Improved Description</p>
-                  <div className="border-l-2 border-blue-500 dark:border-blue-600 pl-3">
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300 leading-relaxed">{aiSuggestion.improved_description}</p>
-                  </div>
-                </div>
-              )}
-              {aiSuggestion.missing_elements && aiSuggestion.missing_elements.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {aiSuggestion.missing_elements.map((m) => <Badge key={m} variant="red" size="sm">{m}</Badge>)}
-                </div>
-              )}
-              <div className="flex gap-2 pt-2">
-                <Button variant="secondary" size="sm" icon={<X size={12} />} onClick={() => setDiscarded(true)}>Discard</Button>
-                <Button variant="primary"   size="sm" icon={<Check size={12} />} onClick={() => setApplied(true)}>Apply Changes</Button>
-              </div>
-            </>
-          ) : (
-            <div>
-              {applied && (
-                <div className="flex items-center gap-2 text-sm font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-900 rounded-lg px-3 py-2 mb-3">
-                  <CheckCircle2 size={14} /> Changes applied to your resume.
-                </div>
-              )}
-              <p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-2.5">Description</p>
-              {project.issues.length > 0 ? (
-                <ul className="space-y-2">
-                  {project.issues.map((issue, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600 mt-1.5 shrink-0" />
-                      {issue}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm font-medium text-gray-400 dark:text-gray-500">No issues detected for this project.</p>
-              )}
+        {aiSuggestion && (
+          <div className="px-5 py-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="inline-flex items-center gap-1.5 font-bold"><PencilLine size={16} /> Suggested rewrite</h4>
+              <button type="button" className="text-link text-sm text-[var(--accent)]" aria-expanded={!hidden} onClick={() => setHidden(!hidden)}>
+                {hidden ? 'Show' : 'Hide'}
+              </button>
             </div>
-          )}
-        </div>
+            {!hidden && (
+              <>
+                {aiSuggestion.current_issue && <p className="text-sm text-[var(--text-secondary)]">{aiSuggestion.current_issue}</p>}
+                {aiSuggestion.improved_description && (
+                  <>
+                    <p className="border-l-2 border-[var(--accent)] pl-3 text-sm leading-relaxed">{aiSuggestion.improved_description}</p>
+                    <Button variant="secondary" size="sm" icon={<Copy size={14} />} onClick={() => copyRewrite(aiSuggestion.improved_description ?? '')}>Copy rewrite</Button>
+                    {copyStatus && <p className="text-sm text-[var(--text-secondary)]" role="status">{copyStatus}</p>}
+                  </>
+                )}
+                {aiSuggestion.missing_elements && aiSuggestion.missing_elements.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {aiSuggestion.missing_elements.map((m) => <Badge key={m} variant="red" size="sm">{m}</Badge>)}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </Card>
   )
 }
 
 export default function ProjectsPage() {
-  const { activeReport } = useReviewStore()
+  const { activeReport } = useAnalysis()
 
   if (!activeReport) {
     return <EmptyState title="No analysis loaded" description="Upload a resume to see project analysis." />
@@ -227,20 +171,13 @@ export default function ProjectsPage() {
   return (
     <div className="space-y-5 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-800 flex items-center justify-center">
-            <Layers size={18} className="text-blue-600 dark:text-blue-400" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">Project Analysis</h1>
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-              Reviewing {intelligence.projectScores.length} project{intelligence.projectScores.length !== 1 ? 's' : ''} found in your resume.
-            </p>
-          </div>
-        </div>
+      <header className="page-heading review-heading">
+        <h1>Project feedback</h1>
+        <p>See what your project bullets convey and where you can make the impact clearer.</p>
+      </header>
+      <div>
         {totalMax > 0 && (
-          <div className="flex items-center gap-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl px-4 py-2.5 shadow-sm">
+          <div className="paper-card flex items-center gap-3 px-4 py-2.5 w-fit">
             <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Score:</span>
             <span className="font-bold text-gray-900 dark:text-gray-100 font-mono-data text-sm">{totalScore}/{totalMax}</span>
             <div className="w-20"><ProgressBar value={totalScore} max={totalMax} height="sm" /></div>
@@ -263,7 +200,7 @@ export default function ProjectsPage() {
       {recommended.length > 0 && (
         <Card>
           <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
-            <Sparkles size={15} className="text-blue-500 dark:text-blue-400" />
+            <PencilLine size={15} className="text-blue-500 dark:text-blue-400" />
             <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">Recommended Projects to Add</h3>
           </div>
           <div className="grid sm:grid-cols-2 gap-4">

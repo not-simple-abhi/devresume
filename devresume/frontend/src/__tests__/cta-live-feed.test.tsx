@@ -48,7 +48,7 @@ describe('CTALiveFeed', () => {
     render(<CTALiveFeed steps={steps} />)
 
     act(() => {
-      vi.advanceTimersByTime(1800)
+      vi.advanceTimersByTime(2000)
     })
 
     expect(screen.getByText('Step Two')).toBeInTheDocument()
@@ -59,8 +59,8 @@ describe('CTALiveFeed', () => {
     render(<CTALiveFeed steps={steps} />)
 
     act(() => {
-      // 3 intervals → wraps back to index 0
-      vi.advanceTimersByTime(1800 * 3)
+      // 3 intervals (with 200ms fade transition) → wraps back to index 0
+      vi.advanceTimersByTime(2000 * 3)
     })
 
     expect(screen.getByText('A')).toBeInTheDocument()

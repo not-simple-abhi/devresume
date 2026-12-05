@@ -41,8 +41,8 @@ export default function Card({
       role={isInteractive ? 'button' : undefined}
       tabIndex={isInteractive ? 0 : undefined}
       className={cn(
-        'bg-white dark:bg-[var(--bg-surface)] rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm',
-        hover && 'transition-all hover:shadow-[0_8px_30px_rgba(109,40,217,0.12)] dark:hover:shadow-[0_8px_30px_rgba(109,40,217,0.25)] hover:border-blue-100 dark:hover:border-blue-800',
+        'paper-card',
+        hover && 'paper-card-hover',
         isInteractive && 'cursor-pointer',
         paddingMap[padding],
         className

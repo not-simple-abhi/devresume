@@ -1,23 +1,26 @@
 import { apiClient, unwrap } from './client'
 import type { ReviewReport, SavedReview } from '@/types/review.types'
 
-function toFormData(file: File): FormData {
+function toFormData(file: File, jobDescription?: string): FormData {
   const fd = new FormData()
   fd.append('resume', file)
+  if (jobDescription && jobDescription.trim().length > 50) {
+    fd.append('jobDescription', jobDescription.trim())
+  }
   return fd
 }
 
 export const reviewApi = {
-  analyzeGuest: (file: File) =>
+  analyzeGuest: (file: File, jobDescription?: string) =>
     apiClient
-      .post<{ data: ReviewReport }>('/review/analyze', toFormData(file), {
+      .post<{ data: ReviewReport }>('/review/analyze', toFormData(file, jobDescription), {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
       .then(unwrap),
 
-  analyzeAndSave: (file: File) =>
+  analyzeAndSave: (file: File, jobDescription?: string) =>
     apiClient
-      .post<{ data: ReviewReport }>('/review/analyze/save', toFormData(file), {
+      .post<{ data: ReviewReport }>('/review/analyze/save', toFormData(file, jobDescription), {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
       .then(unwrap),

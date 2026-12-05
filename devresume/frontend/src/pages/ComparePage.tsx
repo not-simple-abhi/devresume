@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { GitCompare, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { useHistory } from '@/hooks/useReview'
@@ -125,7 +126,7 @@ function CompareResultView({ result }: { result: CompareResult }) {
 }
 
 export default function ComparePage() {
-  const { data: reviews = [], isLoading } = useHistory()
+  const { data: reviews = [], isLoading, isError, refetch } = useHistory()
   const compareMutation = useCompare()
   const [id1, setId1] = useState('')
   const [id2, setId2] = useState('')
@@ -142,80 +143,73 @@ export default function ComparePage() {
     'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 ' +
     'border-gray-200 dark:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500'
 
-  if (!isLoading && reviews.length < 2) {
-    return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-        <EmptyState
-          title="Not enough reviews to compare"
-          description="You need at least 2 saved reviews to use the comparison tool. Upload another resume first."
-          action={
-            <a href="/analyze">
-              <Button size="sm">Upload Resume</Button>
-            </a>
-          }
-        />
-      </div>
-    )
-  }
-
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-5 sm:mb-8">
-        <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-800 flex items-center justify-center">
-          <GitCompare size={18} className="text-blue-600 dark:text-blue-400" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-white">Compare Resumes</h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400">Select two saved reviews to see a side-by-side analysis.</p>
-        </div>
-      </div>
+    <section className="site-width work-page">
+      <header className="page-heading">
+        <div className="editorial-label"><span className="label-rule" /> VERSION HISTORY</div>
+        <h1>Compare drafts.</h1>
+        <p>Put two saved reviews side by side to see what changed.</p>
+      </header>
 
-      {/* Selector */}
-      <Card className="mb-5">
-        <div className="grid sm:grid-cols-2 gap-4 mb-4">
-          <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">Version 1</label>
-            <select value={id1} onChange={(e) => setId1(e.target.value)} className={selectClass}>
-              <option value="">Select a review…</option>
-              {reviews.map((r) => (
-                <option key={r.id} value={r.id} disabled={r.id === id2}>
-                  {r.resumeName} — {formatDate(r.createdAt)} ({r.overallScore}/100)
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">Version 2</label>
-            <select value={id2} onChange={(e) => setId2(e.target.value)} className={selectClass}>
-              <option value="">Select a review…</option>
-              {reviews.map((r) => (
-                <option key={r.id} value={r.id} disabled={r.id === id1}>
-                  {r.resumeName} — {formatDate(r.createdAt)} ({r.overallScore}/100)
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+      {isError ? (
+        <EmptyState title="Couldn’t load your drafts" action={<Button onClick={() => refetch()}>Try again</Button>} />
+      ) : isLoading ? (
+        <p role="status">Loading your drafts…</p>
+      ) : reviews.length < 2 ? (
+        <EmptyState
+          title="Two drafts make a comparison"
+          description="Review another version of your resume to see your progress."
+          action={<Link className="ink-button" to="/analyze">Review another draft</Link>}
+        />
+      ) : (
+        <>
+          {/* Selector */}
+          <Card className="mb-5">
+            <div className="grid sm:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label htmlFor="draft-1" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">First draft</label>
+                <select id="draft-1" value={id1} onChange={(e) => setId1(e.target.value)} className={selectClass}>
+                  <option value="">Select a review…</option>
+                  {reviews.map((r) => (
+                    <option key={r.id} value={r.id} disabled={r.id === id2}>
+                      {r.resumeName} — {formatDate(r.createdAt)} ({r.overallScore}/100)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="draft-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Second draft</label>
+                <select id="draft-2" value={id2} onChange={(e) => setId2(e.target.value)} className={selectClass}>
+                  <option value="">Select a review…</option>
+                  {reviews.map((r) => (
+                    <option key={r.id} value={r.id} disabled={r.id === id1}>
+                      {r.resumeName} — {formatDate(r.createdAt)} ({r.overallScore}/100)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-        {id1 === id2 && id1 !== '' && (
-          <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">Select two different reviews to compare.</p>
-        )}
+            {id1 === id2 && id1 !== '' && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">Select two different reviews to compare.</p>
+            )}
 
-        <Button onClick={handleCompare} loading={compareMutation.isPending} disabled={!canCompare} icon={<GitCompare size={13} />}>
-          Compare
-        </Button>
-      </Card>
+            <Button onClick={handleCompare} loading={compareMutation.isPending} disabled={!canCompare} icon={<GitCompare size={13} />}>
+              Compare
+            </Button>
+          </Card>
 
-      {/* Error */}
-      {compareMutation.isError && (
-        <div className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3 text-sm text-red-600 dark:text-red-400 mb-5">
-          Comparison failed. Please try again.
-        </div>
+          {/* Error */}
+          {compareMutation.isError && (
+            <div className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3 text-sm text-red-600 dark:text-red-400 mb-5">
+              Comparison failed. Please try again.
+            </div>
+          )}
+
+          {/* Result */}
+          {compareMutation.data && <CompareResultView result={compareMutation.data} />}
+        </>
       )}
-
-      {/* Result */}
-      {compareMutation.data && <CompareResultView result={compareMutation.data} />}
-    </div>
+    </section>
   )
 }

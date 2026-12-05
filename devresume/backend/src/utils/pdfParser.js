@@ -12,7 +12,10 @@ export const parsePDF = async (filePath) => {
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
-      const pageText = content.items.map((item) => item.str).join(' ');
+      const pageText = content.items
+        .filter((item) => 'str' in item)
+        .map((item) => item.str + (item.hasEOL ? '\n' : ' '))
+        .join('');
       text += pageText + '\n';
     }
 

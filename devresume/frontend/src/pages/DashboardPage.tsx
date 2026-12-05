@@ -1,6 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Trash2, FileText, Upload, GitCompare, Plus, Loader2, TrendingUp, Award, Target, BarChart2 } from 'lucide-react'
-import { useAuthStore } from '@/store/auth.store'
 import { useReviewStore } from '@/store/review.store'
 import { useHistory, useDeleteReview } from '@/hooks/useReview'
 import Card from '@/components/ui/Card'
@@ -70,7 +69,7 @@ function ReviewCard({ review, isBest }: { review: SavedReview; isBest?: boolean 
         {/* Top row */}
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 border border-blue-100 dark:border-blue-800 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-pale)] border border-blue-100 dark:border-blue-800 flex items-center justify-center shrink-0">
               <FileText size={16} className="text-blue-500 dark:text-blue-400" />
             </div>
             <div className="min-w-0">
@@ -156,7 +155,6 @@ function StatCell({ icon: Icon, label, value, color, bg }: { icon: React.Compone
 }
 
 export default function DashboardPage() {
-  const { user } = useAuthStore()
   const { data: reviews = [], isLoading, isError, refetch } = useHistory()
 
   const bestReviewId = getBestReviewId(reviews)
@@ -173,29 +171,24 @@ export default function DashboardPage() {
   const overallColor = highestOverall >= 65 ? 'text-emerald-600 dark:text-emerald-400' : highestOverall >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-page-in">
+    <div className="site-width work-page">
 
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between mb-6 sm:mb-8 gap-3 sm:gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
-            Welcome back, {user?.name?.split(' ')[0] ?? 'there'} 👋
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <div className="page-heading !mb-0">
+          <div className="editorial-label"><span className="label-rule" /> YOUR WORKSPACE</div>
+          <h1>My drafts</h1>
+          <p>
             {reviews.length > 0
-              ? `${reviews.length} saved resume review${reviews.length !== 1 ? 's' : ''} · keep improving.`
+              ? `${reviews.length} saved resume review${reviews.length !== 1 ? 's' : ''}.`
               : 'Upload your first resume to get started.'}
           </p>
         </div>
         <div className="flex gap-2">
           {reviews.length >= 2 && (
-            <Link to="/compare">
-              <Button variant="secondary" size="sm" icon={<GitCompare size={13} />}>Compare</Button>
-            </Link>
+            <Link className="text-link px-2" to="/compare"><GitCompare size={15} /> Compare</Link>
           )}
-          <Link to="/analyze">
-            <Button size="sm" icon={<Plus size={13} />}>New Analysis</Button>
-          </Link>
+          <Link className="ink-button ink-button-small" to="/analyze"><Plus size={15} /> New review</Link>
         </div>
       </div>
 
@@ -230,9 +223,9 @@ export default function DashboardPage() {
         </Card>
       )}
       {!isLoading && reviews.length === 1 && (
-        <div className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 text-sm text-blue-700 dark:text-blue-300 text-center">
+        <div className="mb-6 bg-[var(--accent-pale)] border border-blue-200 dark:border-blue-800 rounded-2xl p-4 text-sm text-blue-700 dark:text-blue-300 text-center">
           <TrendingUp size={14} className="inline mr-1.5 mb-0.5" />
-          Upload one more resume to unlock your score history chart.
+          Review another version to see your scores over time.
         </div>
       )}
 
@@ -267,8 +260,8 @@ export default function DashboardPage() {
       {!isLoading && !isError && reviews.length === 0 && (
         <EmptyState
           title="No reviews yet"
-          description="Upload your first resume to get an AI-powered analysis and start improving."
-          action={<Link to="/analyze"><Button size="sm" icon={<Upload size={13} />}>Upload Resume</Button></Link>}
+          description="Upload your first resume to get feedback and save this version."
+          action={<Link className="ink-button" to="/analyze"><Upload size={15} /> Upload resume</Link>}
         />
       )}
 

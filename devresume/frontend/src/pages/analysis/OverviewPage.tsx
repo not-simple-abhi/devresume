@@ -1,194 +1,91 @@
-import { CheckCircle2, AlertTriangle, Zap, Sparkles } from 'lucide-react'
-import { useReviewStore } from '@/store/review.store'
-import ScoreRing from '@/components/ui/ScoreRing'
+import { ArrowRight, Check, PencilLine } from 'lucide-react'
+import { useAnalysis } from '@/hooks/useAnalysis'
 import Card from '@/components/ui/Card'
 import ProgressBar from '@/components/ui/ProgressBar'
-import EmptyState from '@/components/ui/EmptyState'
-import { scoreColor } from '@/lib/utils'
 
 export default function OverviewPage() {
-  const { activeReport } = useReviewStore()
+  const { activeReport, setActiveTab } = useAnalysis()
+  if (!activeReport) return null
 
-  if (!activeReport) {
-    return <EmptyState title="No analysis loaded" description="Upload a resume to see the overview." />
-  }
-
-  const { deterministicAnalysis: det, aiAnalysis } = activeReport
-  const { overall, atsScore, breakdown, maxBreakdown, intelligence, actionableSteps } = det
+  const { deterministicAnalysis: review, aiAnalysis, ragContext } = activeReport
   const { recruiter } = aiAnalysis
-
-  const breakdownRows = Object.entries(breakdown).map(([key, val]) => {
-    const max = maxBreakdown[key] ?? 100
-    const pct = Math.round((val / max) * 100)
-    const label = key
-      .replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')
-      .replace(/\b\w/g, (c) => c.toUpperCase()).trim()
-    return { label, pct }
-  })
+  const candidate = review.candidate?.name?.trim()
+  const firstName = candidate?.split(/\s+/)[0]
+  const jd = ragContext?.jdAnalysis
 
   return (
-    <div className="grid lg:grid-cols-[1fr_320px] gap-5 animate-fade-in">
-      {/* ── Left column ── */}
-      <div className="space-y-5">
-        {/* Score cards */}
-        <div>
-          <h2 className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-            <span className="w-4 h-4 text-gray-400">⚖</span>
-            Deterministic Analysis
-          </h2>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Card className="flex flex-col items-center py-6 gap-3">
-              <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
-                Overall Match
-              </p>
-              <ScoreRing score={overall} size="lg" />
-            </Card>
-            <Card className="flex flex-col items-center py-6 gap-3">
-              <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
-                ATS Parsing
-              </p>
-              <ScoreRing score={atsScore} size="lg" />
-            </Card>
-          </div>
+    <div className="overview space-y-6">
+      <header className="page-heading review-heading">
+        <h1>{firstName ? `${firstName}’s resume review` : 'Your resume review'}</h1>
+        <p>{recruiter.summary}</p>
+      </header>
+
+      <div className="score-sheet">
+        <div className="score-tile note-yellow">
+          <span className="editorial-label">OVERALL SCORE</span>
+          <p>{review.overall}<small> / 100</small></p>
         </div>
-
-        {/* Score Breakdown */}
-        <Card>
-          <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
-            Score Breakdown
-          </h3>
-          <div className="space-y-4">
-            {breakdownRows.map(({ label, pct }) => (
-              <div key={label}>
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
-                  <span className="text-sm font-bold font-mono-data" style={{ color: scoreColor(pct) }}>
-                    {pct}%
-                  </span>
-                </div>
-                <ProgressBar value={pct} />
-              </div>
-            ))}
-            {breakdownRows.length === 0 && (
-              <p className="text-sm font-medium text-gray-400 dark:text-gray-500 text-center py-4">
-                No breakdown data available.
-              </p>
-            )}
-          </div>
-        </Card>
-
-        {/* Quick Wins */}
-        {actionableSteps.length > 0 && (
-          <Card>
-            <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
-              <Zap size={15} className="text-amber-500" />
-              <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">Quick Wins</h3>
-            </div>
-            <ol className="space-y-3">
-              {actionableSteps.map((step, i) => (
-                <li key={i} className="flex gap-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-                  <span className="w-5 h-5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-                    {i + 1}
-                  </span>
-                  {step}
-                </li>
-              ))}
-            </ol>
-          </Card>
+        <button className="score-tile note-mint" onClick={() => setActiveTab('ats')}>
+          <span className="editorial-label">ATS CHECK <ArrowRight size={15} /></span>
+          <p>{review.atsScore}<small> / 100</small></p>
+        </button>
+        {jd && (
+          <button className="score-tile note-pink" onClick={() => setActiveTab('rag')}>
+            <span className="editorial-label">ROLE MATCH <ArrowRight size={15} /></span>
+            <p>{jd.jdMatchScore}<small>%</small></p>
+          </button>
         )}
       </div>
 
-      {/* ── Right column ── */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Sparkles size={15} className="text-blue-500" />
-          <h2 className="text-sm font-bold text-gray-700 dark:text-gray-300">AI Generated Insights</h2>
-        </div>
-
-        {/* Recruiter Summary */}
-        <Card>
-          <div className="flex items-start justify-between mb-2">
-            <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">Recruiter Summary</h3>
-            <span className="text-xs px-2 py-0.5 bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-full font-semibold shrink-0 ml-2">
-              ✦ AI
-            </span>
-          </div>
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300 leading-relaxed">{recruiter.summary}</p>
+      {review.actionableSteps.length > 0 && (
+        <Card className="review-edit-card">
+          <h2><PencilLine size={23} /> Start with these edits</h2>
+          <ol>
+            {review.actionableSteps.map((step, i) => <li key={i}><span>{i + 1}</span> {step}</li>)}
+          </ol>
         </Card>
+      )}
 
-        {/* Strengths */}
-        {recruiter.strengths.length > 0 && (
-          <Card padding="sm">
-            <p className="text-xs font-bold uppercase tracking-widest text-blue-500 dark:text-blue-400 mb-3">
-              Identified Strengths
-            </p>
-            <ul className="space-y-2">
-              {recruiter.strengths.map((s, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                  <CheckCircle2 size={14} className="text-blue-500 dark:text-blue-400 mt-0.5 shrink-0" />
-                  {s}
-                </li>
-              ))}
-            </ul>
+      <div className="overview-details">
+        {Object.keys(review.breakdown).length > 0 && (
+          <Card>
+            <h2>Score breakdown</h2>
+            <div className="space-y-4 mt-4">
+              {Object.entries(review.breakdown).map(([key, value]) => {
+                const max = review.maxBreakdown[key] || 100
+                const label = key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()
+                return (
+                  <div key={key}>
+                    <div className="flex justify-between items-center gap-3 mb-2 text-sm">
+                      <span className="capitalize">{label}</span><span className="font-mono-data">{value}/{max}</span>
+                    </div>
+                    <ProgressBar value={Math.round((value / max) * 100)} />
+                  </div>
+                )
+              })}
+            </div>
           </Card>
         )}
-
-        {/* Gaps */}
-        {recruiter.weaknesses.length > 0 && (
-          <Card padding="sm">
-            <p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-3">
-              Identified Gaps
-            </p>
-            <ul className="space-y-2">
-              {recruiter.weaknesses.map((w, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                  <AlertTriangle size={14} className="text-amber-400 mt-0.5 shrink-0" />
-                  {w}
-                </li>
-              ))}
-            </ul>
+        {(recruiter.strengths.length > 0 || recruiter.weaknesses.length > 0) && (
+          <Card className="space-y-4">
+            {recruiter.strengths.length > 0 && (
+              <section>
+                <h2>What’s working</h2>
+                <ul className="review-points">
+                  {recruiter.strengths.map((point, i) => <li key={i}><Check size={17} /> {point}</li>)}
+                </ul>
+              </section>
+            )}
+            {recruiter.weaknesses.length > 0 && (
+              <section>
+                <h2>What needs work</h2>
+                <ul className="review-points">
+                  {recruiter.weaknesses.map((point, i) => <li key={i}><PencilLine size={16} /> {point}</li>)}
+                </ul>
+              </section>
+            )}
           </Card>
         )}
-
-        {/* Quick Wins from AI */}
-        {aiAnalysis.ats.quickWins.length > 0 && (
-          <Card padding="sm">
-            <p className="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3">Quick Wins</p>
-            <ol className="space-y-2">
-              {aiAnalysis.ats.quickWins.slice(0, 3).map((w, i) => (
-                <li key={i} className="text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 rounded-lg p-3 border border-gray-100 dark:border-gray-700">
-                  {i + 1}. {w}
-                </li>
-              ))}
-            </ol>
-          </Card>
-        )}
-
-        {/* Keyword stats */}
-        <Card padding="sm">
-          <p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-3">
-            Keyword Intelligence
-          </p>
-          <div className="space-y-2.5">
-            <div className="flex justify-between text-sm">
-              <span className="font-medium text-gray-500 dark:text-gray-400">Domain</span>
-              <span className="font-semibold text-gray-800 dark:text-gray-200 capitalize">{intelligence.domain}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="font-medium text-gray-500 dark:text-gray-400">Coverage</span>
-              <span className="font-bold text-blue-600 dark:text-blue-400">{intelligence.keywordCoverage.toFixed(0)}%</span>
-            </div>
-            <ProgressBar value={intelligence.keywordCoverage} />
-            <div className="flex justify-between text-sm pt-1">
-              <span className="font-medium text-gray-500 dark:text-gray-400">Skills Found</span>
-              <span className="font-semibold text-gray-800 dark:text-gray-200">{intelligence.totalSkills}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="font-medium text-gray-500 dark:text-gray-400">Projects</span>
-              <span className="font-semibold text-gray-800 dark:text-gray-200">{intelligence.totalProjects}</span>
-            </div>
-          </div>
-        </Card>
       </div>
     </div>
   )

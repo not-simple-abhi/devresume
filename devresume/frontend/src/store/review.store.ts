@@ -5,7 +5,7 @@ interface ReviewState {
   // Current active report (from upload or loaded from history)
   activeReport: ReviewReport | null
   activeFileName: string | null
-  activeTab: 'overview' | 'ats' | 'skills' | 'projects' | 'insights'
+  activeTab: 'overview' | 'ats' | 'skills' | 'projects' | 'insights' | 'rag'
   setActiveReport: (report: ReviewReport, fileName: string) => void
   setActiveTab: (tab: ReviewState['activeTab']) => void
   clearReport: () => void

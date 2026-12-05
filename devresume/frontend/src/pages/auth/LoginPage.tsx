@@ -46,14 +46,15 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Welcome back</h1>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">Sign in to your DevResume account</p>
+      <h1 className="mb-2">Welcome back</h1>
+      <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Sign in to your DevResume account</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Email */}
         <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
+          <label htmlFor="email" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
           <input
+            id="email"
             {...register('email')}
             type="email"
             autoComplete="email"
@@ -66,12 +67,10 @@ export default function LoginPage() {
         {/* Password */}
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs font-medium text-gray-700 dark:text-gray-300">Password</label>
-            <a href="#" className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
-              Forgot password?
-            </a>
+            <label htmlFor="password" className="text-xs font-medium text-gray-700 dark:text-gray-300">Password</label>
           </div>
           <input
+            id="password"
             {...register('password')}
             type="password"
             autoComplete="current-password"

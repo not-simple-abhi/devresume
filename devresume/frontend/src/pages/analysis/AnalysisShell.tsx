@@ -1,13 +1,14 @@
 import AnalysisLayout from '@/layouts/AnalysisLayout'
-import { useReviewStore } from '@/store/review.store'
-import OverviewPage from './OverviewPage'
-import ATSPage from './ATSPage'
-import SkillsPage from './SkillsPage'
-import ProjectsPage from './ProjectsPage'
-import InsightsPage from './InsightsPage'
+import { useAnalysis } from '@/hooks/useAnalysis'
+import OverviewPage  from './OverviewPage'
+import ATSPage       from './ATSPage'
+import SkillsPage    from './SkillsPage'
+import ProjectsPage  from './ProjectsPage'
+import InsightsPage  from './InsightsPage'
+import RAGPage       from './RAGPage'
 
 export default function AnalysisShell() {
-  const { activeTab } = useReviewStore()
+  const { activeTab } = useAnalysis()
 
   return (
     <AnalysisLayout>
@@ -17,6 +18,7 @@ export default function AnalysisShell() {
         {activeTab === 'skills'    && <SkillsPage />}
         {activeTab === 'projects'  && <ProjectsPage />}
         {activeTab === 'insights'  && <InsightsPage />}
+        {activeTab === 'rag'       && <RAGPage />}
       </div>
     </AnalysisLayout>
   )

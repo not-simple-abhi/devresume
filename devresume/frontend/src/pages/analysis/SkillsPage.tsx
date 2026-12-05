@@ -1,13 +1,13 @@
 import { Lightbulb, Target, Rocket, Flag } from 'lucide-react'
-import { useReviewStore } from '@/store/review.store'
+import { useAnalysis } from '@/hooks/useAnalysis'
 import Card from '@/components/ui/Card'
 import Badge from '@/components/ui/Badge'
 import EmptyState from '@/components/ui/EmptyState'
 
-function normalizeMissingSkill(s: unknown): { skill: string; reason?: string; priority?: string } {
+function normalizeMissingSkill(s: unknown): { skill: string; reason?: string; priority?: string; jd_required?: boolean } {
   if (typeof s === 'string') return { skill: s }
   if (typeof s === 'object' && s !== null && 'skill' in s)
-    return s as { skill: string; reason?: string; priority?: string }
+    return s as { skill: string; reason?: string; priority?: string; jd_required?: boolean }
   return { skill: String(s) }
 }
 
@@ -21,7 +21,7 @@ function normalizeString(s: unknown): string {
 }
 
 export default function SkillsPage() {
-  const { activeReport } = useReviewStore()
+  const { activeReport } = useAnalysis()
 
   if (!activeReport) {
     return <EmptyState title="No analysis loaded" description="Upload a resume to see skills analysis." />
@@ -43,12 +43,10 @@ export default function SkillsPage() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <div>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-white mb-1">Skills Analysis</h1>
-        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-          Identified {activeReport.deterministicAnalysis.intelligence.totalSkills} skills across your resume.
-        </p>
-      </div>
+      <header className="page-heading review-heading">
+        <h1>Skills and gaps</h1>
+        <p>Your resume lists {activeReport.deterministicAnalysis.intelligence.totalSkills} skills. See what to highlight and where to build experience.</p>
+      </header>
 
       <div className="grid lg:grid-cols-2 gap-5">
         {/* Missing Skills */}
@@ -60,19 +58,32 @@ export default function SkillsPage() {
           </div>
           {missingSkills.length > 0 ? (
             <div className="space-y-3.5">
-              {missingSkills.map((s, i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <span className={`shrink-0 text-xs font-bold px-2 py-0.5 rounded border ${priorityColor[s.priority ?? 'medium']}`}>
-                    {(s.priority ?? 'medium').toUpperCase()}
-                  </span>
-                  <div className="min-w-0">
-                    <span className="text-sm font-bold text-gray-800 dark:text-gray-200">{s.skill}</span>
-                    {s.reason && (
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5 leading-relaxed">{s.reason}</p>
-                    )}
+              {missingSkills.map((s, i) => {
+                const isJD = s.jd_required || activeReport.ragContext?.jdAnalysis?.missingKeywords.some(
+                  k => k.toLowerCase() === s.skill.toLowerCase()
+                )
+
+                return (
+                  <div key={i} className="flex items-start gap-3">
+                    <span className={`shrink-0 text-xs font-bold px-2 py-0.5 rounded border ${priorityColor[s.priority ?? 'medium']}`}>
+                      {(s.priority ?? 'medium').toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-gray-800 dark:text-gray-200">{s.skill}</span>
+                        {isJD && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                            ★ Target JD Skill
+                          </span>
+                        )}
+                      </div>
+                      {s.reason && (
+                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-0.5 leading-relaxed">{s.reason}</p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <p className="text-sm font-medium text-gray-400 dark:text-gray-500 py-4 text-center">No critical skills missing!</p>
