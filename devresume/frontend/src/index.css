@@ -305,6 +305,8 @@
 }
 
 @media (max-width: 850px) {
+  .site-header .icon-button { width: 44px; height: 44px; }
+  .auth-card input, .posting-content textarea, .work-page select { font-size: 16px; min-height: 44px; }
   .nav-main, .nav-account { display: none; }
   .nav-menu-button { display: inline-grid; }
   .mobile-nav { display: grid; gap: 4px; padding-bottom: 14px; }
@@ -321,9 +323,6 @@
   .hero-copy > p { margin-top: 17px; }
   .hero-actions { margin-top: 20px; gap: 16px; }
   .hero-art img { max-height: 450px; }
-  .workflow-strip { font-size: .78rem; flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
-  .workflow-strip span { gap: 4px; }
-  .workflow-strip svg { width: 14px; height: 14px; }
   .landing-tools, .landing-example { padding-block: 39px; }
   .tool-grid, .landing-example, .work-grid, .auth-layout { grid-template-columns: 1fr; }
   .tool-grid { gap: 12px; }
@@ -341,12 +340,19 @@
   .score-tile .editorial-label { gap: 3px; font-size: .65rem; letter-spacing: .035em; }
 }
 
+@media (max-width: 480px) {
+  .workflow-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: .8rem; text-align: center; }
+  .workflow-strip span { flex-direction: column; gap: 6px; }
+  .workflow-strip span svg { width: 17px; height: 17px; }
+  .workflow-arrow { display: none; }
+}
+
 @media (max-width: 360px) {
   .site-width { width: calc(100% - 26px); }
   .brand { font-size: 19px; }
   .brand-mark { width: 28px; height: 28px; }
   .nav-actions { gap: 4px; }
-  .nav-actions .icon-button { width: 31px; }
+  .nav-actions .ink-button-small { padding-inline: 8px; gap: 5px; }
   .hero-copy h1 { font-size: clamp(2.45rem, 11.7vw, 2.75rem); }
 }
 

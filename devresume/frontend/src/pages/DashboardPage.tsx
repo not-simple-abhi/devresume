@@ -267,7 +267,7 @@ export default function DashboardPage() {
 
       {/* ── Grid ── */}
       {!isLoading && reviews.length > 0 && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 stagger-children">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 stagger-children">
           {reviews.map((review) => (
             <div key={review.id} className="animate-slide-up">
               <ReviewCard review={review} isBest={review.id === bestReviewId} />
