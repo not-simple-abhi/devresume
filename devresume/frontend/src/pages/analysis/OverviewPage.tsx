@@ -29,7 +29,7 @@ export default function OverviewPage() {
           <span className="editorial-label">ATS CHECK <ArrowRight size={15} /></span>
           <p>{review.atsScore}<small> / 100</small></p>
         </button>
-        {jd && (
+        {jd?.jdMatchScore != null && (
           <button className="score-tile note-pink" onClick={() => setActiveTab('rag')}>
             <span className="editorial-label">ROLE MATCH <ArrowRight size={15} /></span>
             <p>{jd.jdMatchScore}<small>%</small></p>
@@ -52,8 +52,9 @@ export default function OverviewPage() {
             <h2>Score breakdown</h2>
             <div className="space-y-4 mt-4">
               {Object.entries(review.breakdown).map(([key, value]) => {
-                const max = review.maxBreakdown[key] || 100
-                const label = key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()
+                const max = review.maxBreakdown[key] ?? 100
+                if (max === 0) return null
+                const label = key === 'atsFormat' ? 'Resume format' : key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()
                 return (
                   <div key={key}>
                     <div className="flex justify-between items-center gap-3 mb-2 text-sm">

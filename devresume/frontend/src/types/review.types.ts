@@ -13,7 +13,9 @@ export interface ProjectScore {
 
 export interface Intelligence {
   domain: string
-  keywordCoverage: number
+  keywordCoverage: number | null
+  sectionsFound?: string[]
+  extraction?: { ocrPages: number; unreadablePages: number; aiStructured: boolean }
   coverageByDomain: Record<string, number>
   matchedKeywords: string[]
   missingKeywords: string[]
@@ -25,6 +27,7 @@ export interface Intelligence {
 }
 
 export interface DeterministicAnalysis {
+  scoringVersion?: number
   overall: number
   atsScore: number
   label: string
@@ -115,7 +118,8 @@ export interface ReviewReport {
 
 
 export interface JDAnalysis {
-  jdMatchScore:    number
+  jdMatchScore:    number | null
+  method?: 'posting' | 'labeled-skills' | 'unavailable'
   matchedKeywords: string[]
   missingKeywords: string[]
   topPriority:     string[]
@@ -160,6 +164,7 @@ export interface CompareResult {
     atsScore: number
     overallScore: number
     detailedScores: Record<string, number>
+    scoreWeights?: Record<string, number>
     date: string
   }
   review2: {
@@ -168,11 +173,12 @@ export interface CompareResult {
     atsScore: number
     overallScore: number
     detailedScores: Record<string, number>
+    scoreWeights?: Record<string, number>
     date: string
   }
   differences: {
     atsScore: number
     overallScore: number
-  }
+  } | null
   recommendation: string
 }

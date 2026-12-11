@@ -3,16 +3,14 @@ import { atsSystemPrompt, atsUserPrompt } from '../prompts/ats.prompt.js'
 
 export const analyzeATS = async (resume, analysis, scores, ragContext = null) => {
   try {
-    return await callAI(atsSystemPrompt, atsUserPrompt(resume, analysis, scores, ragContext))
+    return await callAI(atsSystemPrompt, atsUserPrompt(resume, analysis, scores, ragContext), 1)
   } catch (error) {
     console.error('[ATS Agent] Error:', error.message)
     return {
-      score_explanation: 'Could not generate ATS explanation at this time.',
+      score_explanation: 'This score reflects readable contact details, section headings, dates, and layout signals.',
       ats_issues: [],
-      keyword_recommendations: (analysis?.keywords?.missingKeywords || [])
-        .slice(0, 5)
-        .map(k => `Add '${k}' to your skills section`),
-      formatting_recommendations: [],
+      keyword_recommendations: [],
+      formatting_recommendations: analysis.atsFormat.deductions.map(deduction => deduction.reason),
       quick_wins: [],
     }
   }

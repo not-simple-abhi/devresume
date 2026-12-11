@@ -29,6 +29,7 @@ export default function SkillsPage() {
 
   const { skills } = activeReport.aiAnalysis
   const { skillCategories } = activeReport.deterministicAnalysis.intelligence
+  const categories = Object.entries(skillCategories).filter(([, items]) => items.length > 0)
 
   const missingSkills   = (skills.missingSkills   ?? []).map(normalizeMissingSkill)
   const quickWins       = (skills.quickWins       ?? []).map(normalizeString)
@@ -155,17 +156,17 @@ export default function SkillsPage() {
           </Card>
         )}
 
-        {/* Skill Categories */}
-        {Object.keys(skillCategories).length > 0 && (
+        {/* Skills found in your resume */}
+        {categories.length > 0 && (
           <Card className="lg:col-span-2">
             <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
-              Skill Categories
+              Skills found in your resume
             </h3>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {Object.entries(skillCategories).map(([cat, items]) => (
+              {categories.map(([cat, items]) => (
                 <div key={cat}>
                   <p className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-2.5 capitalize">
-                    {cat.replace(/_/g, ' ')}
+                    {cat === 'other' ? 'Additional skills' : cat.replace(/_/g, ' ')}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {(items as string[]).map((skill) => (

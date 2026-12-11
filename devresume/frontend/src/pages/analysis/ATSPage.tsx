@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertCircle, Info, PencilLine } from 'lucide-react'
+import { CheckCircle2, AlertCircle, PencilLine } from 'lucide-react'
 import { useAnalysis } from '@/hooks/useAnalysis'
 import ScoreRing from '@/components/ui/ScoreRing'
 import Card from '@/components/ui/Card'
@@ -7,7 +7,7 @@ import Badge from '@/components/ui/Badge'
 import EmptyState from '@/components/ui/EmptyState'
 
 export default function ATSPage() {
-  const { activeReport } = useAnalysis()
+  const { activeReport, setActiveTab } = useAnalysis()
 
   if (!activeReport) {
     return <EmptyState title="No analysis loaded" description="Upload a resume to see ATS analysis." />
@@ -23,7 +23,7 @@ export default function ATSPage() {
     <div className="space-y-5">
       <header className="page-heading review-heading">
         <h1>ATS check</h1>
-        <p>See how easily an applicant tracking system can read your resume and find relevant keywords.</p>
+        <p>See which formatting signals the reviewer could read from your resume.</p>
       </header>
 
       {/* 3-col grid */}
@@ -38,7 +38,7 @@ export default function ATSPage() {
             </p>
           </Card>
 
-          <Card>
+          {intelligence.keywordCoverage !== null && <Card>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">Keyword Coverage</h3>
               <span className="text-sm font-mono-data font-bold text-blue-600 dark:text-blue-400">
@@ -46,10 +46,28 @@ export default function ATSPage() {
               </span>
             </div>
             <ProgressBar value={intelligence.keywordCoverage} className="mb-3" />
-          </Card>
+          </Card>}
         </div>
 
-        {/* Matched Keywords */}
+        {det.scoringVersion ? (
+          <Card className="lg:col-span-2 space-y-3">
+            <h3 className="text-base font-semibold">Detected sections</h3>
+            {intelligence.sectionsFound?.length ? (
+              <div className="flex flex-wrap gap-2">
+                {intelligence.sectionsFound.map(section => (
+                  <Badge key={section} className="capitalize" variant="gray" size="sm">{section}</Badge>
+                ))}
+              </div>
+            ) : <p className="text-sm text-gray-500">The reviewer could not identify section headings in the extracted text.</p>}
+            {!!intelligence.extraction?.ocrPages && (
+              <p className="text-sm text-gray-500">The reviewer used image recognition to read {intelligence.extraction.ocrPages} {intelligence.extraction.ocrPages === 1 ? 'page' : 'pages'}.</p>
+            )}
+            {!!intelligence.extraction?.unreadablePages && (
+              <p className="text-sm text-gray-500">Image recognition recovered little or no text from {intelligence.extraction.unreadablePages} {intelligence.extraction.unreadablePages === 1 ? 'page' : 'pages'}.</p>
+            )}
+            <button type="button" className="text-link" onClick={() => setActiveTab('rag')}>View job description match</button>
+          </Card>
+        ) : <>
         <Card className="lg:col-span-1">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
@@ -88,19 +106,14 @@ export default function ATSPage() {
             {missing.slice(0, 12).map((kw) => (
               <span
                 key={kw}
-                className="inline-flex items-center px-2.5 py-1 text-sm font-medium bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-950 cursor-pointer transition-colors"
+                className="inline-flex items-center px-2.5 py-1 text-sm font-medium bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-950 transition-colors"
               >
                 {kw}
               </span>
             ))}
           </div>
-          <div className="flex items-start gap-2 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-            <Info size={14} className="text-gray-400 dark:text-gray-500 mt-0.5 shrink-0" />
-            <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-              Click on a missing keyword to see suggested ways to incorporate it into your experience section.
-            </p>
-          </div>
         </Card>
+        </>}
       </div>
 
       {/* AI Explanation */}

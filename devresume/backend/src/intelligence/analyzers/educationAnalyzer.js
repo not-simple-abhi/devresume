@@ -46,8 +46,7 @@ export const analyzeEducation = (resume) => {
   }
 
   if (!checks.hasEntries) {
-    deductions.push({ reason: 'Education section is empty', points: -10 })
-    return { maxScore: 10, earnedScore: 0, checks, entries, deductions }
+    return { maxScore: 9, earnedScore: 0, checks, entries, deductions }
   }
 
   earnedScore += 3
@@ -64,15 +63,13 @@ export const analyzeEducation = (resume) => {
   if (checks.hasInstitution) earnedScore += 2
   else deductions.push({ reason: 'Institution name missing or unclear', points: -2 })
 
-  if (checks.hasYear)        earnedScore += 2
-  else deductions.push({ reason: 'Graduation year not mentioned', points: -2 })
+  if (checks.hasInstitution && checks.hasDegree) earnedScore += 2
 
-  if (checks.hasGrade)       earnedScore += 1
-  else deductions.push({ reason: 'CGPA/GPA or percentage not mentioned', points: -1 })
+
 
   return {
-    maxScore:    10,
-    earnedScore: Math.min(earnedScore, 10),
+    maxScore:    9,
+    earnedScore: earnedScore,
     checks,
     entries,
     deductions,

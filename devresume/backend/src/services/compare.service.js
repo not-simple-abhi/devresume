@@ -14,6 +14,8 @@ export const compareReviews = async (reviewId1, reviewId2, userId) => {
     throw error;
   }
 
+  const sameScoring = (review1.reportJson.deterministicAnalysis?.scoringVersion ?? 1) ===
+    (review2.reportJson.deterministicAnalysis?.scoringVersion ?? 1)
   const score1 = review1.overallScore;
   const score2 = review2.overallScore;
 
@@ -24,6 +26,7 @@ export const compareReviews = async (reviewId1, reviewId2, userId) => {
       atsScore: review1.atsScore,
       overallScore: score1,
       detailedScores: review1.reportJson.deterministicAnalysis?.breakdown ?? review1.reportJson.detailedScores ?? {},
+      scoreWeights: review1.reportJson.deterministicAnalysis?.maxBreakdown,
       date: review1.createdAt,
     },
     review2: {
@@ -32,14 +35,16 @@ export const compareReviews = async (reviewId1, reviewId2, userId) => {
       atsScore: review2.atsScore,
       overallScore: score2,
       detailedScores: review2.reportJson.deterministicAnalysis?.breakdown ?? review2.reportJson.detailedScores ?? {},
+      scoreWeights: review2.reportJson.deterministicAnalysis?.maxBreakdown,
       date: review2.createdAt,
     },
-    differences: {
+    differences: sameScoring ? {
       atsScore: review2.atsScore - review1.atsScore,
       overallScore: score2 - score1,
-    },
-    recommendation:
-      score2 > score1
+    } : null,
+    recommendation: !sameScoring
+      ? 'These drafts use different scoring models. Review both drafts with the current model to measure the change.'
+      : score2 > score1
         ? `Version 2 is stronger by ${score2 - score1} points`
         : score1 > score2
         ? `Version 1 is stronger by ${score1 - score2} points`

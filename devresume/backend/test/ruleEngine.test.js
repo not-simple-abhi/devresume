@@ -43,7 +43,7 @@ console.log(`   Education:  ${score.breakdown.education}/${score.maxBreakdown.ed
 console.log(`   Skills:     ${score.breakdown.skills}/${score.maxBreakdown.skills}`);
 console.log(`   Projects:   ${score.breakdown.projects}/${score.maxBreakdown.projects}`);
 console.log(`   Experience: ${score.breakdown.experience}/${score.maxBreakdown.experience}`);
-console.log(`   Keywords:   ${score.breakdown.keywords}/${score.maxBreakdown.keywords}`);
+console.log(`   Format:     ${score.breakdown.atsFormat}/${score.maxBreakdown.atsFormat}`);
 console.log(`   ─────────────────`);
 console.log(`   Overall:    ${score.overall}/100  (${score.label})`);
 console.log(`   ATS Score:  ${score.atsScore}/100`);

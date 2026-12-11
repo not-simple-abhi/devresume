@@ -3,27 +3,16 @@
  * benchmarking context to AI agents.
  */
 
-import { embedText, findSimilarResumes } from './ragEngine.js'
+import { embedText, findSimilarResumes, peerSummary, peerEmbeddingGroup } from './ragEngine.js'
 
-/**
- * Build peer RAG context for a resume being analyzed.
- * @param {object} resume     - parsed resume
- * @param {object} analysis   - intelligence engine output
- * @param {string} reviewId   - current review ID (to exclude from peers)
- */
-export const buildPeerContext = async (resume, analysis, reviewId = null) => {
+export const buildPeerContext = async (resume, scores, reviewId = null) => {
+  if (resume.skills.length < 3) return null
+
   try {
-    // Build embedding text for this resume
-    const summaryText = [
-      `${analysis.keywords.detectedDomain} engineer`,
-      `Skills: ${resume.skills.slice(0, 15).join(', ')}`,
-      `Keyword coverage: ${analysis.keywords.coveragePercent}%`,
-      `Matched: ${analysis.keywords.matchedKeywords.slice(0, 10).join(', ')}`,
-    ].join('. ')
-
+    const summaryText = peerSummary(resume)
     const emb   = await embedText(summaryText, 'search_query')
     const peers = await findSimilarResumes(emb, {
-      domain:          analysis.keywords.detectedDomain,
+      domain:          peerEmbeddingGroup(scores.version),
       limit:           3,
       excludeReviewId: reviewId,
     })
@@ -33,7 +22,7 @@ export const buildPeerContext = async (resume, analysis, reviewId = null) => {
       return null
     }
 
-    console.log(`[Peer-RAG] Found ${peers.length} similar ${analysis.keywords.detectedDomain} resumes`)
+    console.log(`[Peer-RAG] Found ${peers.length} similar resumes`)
 
     return {
       peers,

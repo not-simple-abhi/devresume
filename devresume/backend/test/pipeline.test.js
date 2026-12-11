@@ -204,12 +204,12 @@ test('removes duplicate skills', () => {
 
 console.log('\n📋 Suite 3: processUploadedResume() — Edge Cases\n');
 
-await testAsync('rejects unsupported file type (.txt)', async () => {
+await testAsync('rejects unsupported file type (.zip)', async () => {
   
   const fakeFile = {
-    originalname: 'resume.txt',
-    path: path.join(__dirname, 'fixtures', 'dummy.txt'),
-    mimetype: 'text/plain',
+    originalname: 'resume.zip',
+    path: path.join(__dirname, 'fixtures', 'dummy.zip'),
+    mimetype: 'application/zip',
   };
 
   

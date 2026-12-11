@@ -14,7 +14,7 @@ const runAgents = async (resume, options = {}) => {
   const { jdText = null, reviewId = null } = options
 
   console.log('[ReviewService] Running Intelligence Engine...')
-  const analysis = analyzeResume(resume)
+  const analysis = analyzeResume(resume, { includeCatalog: false })
 
   console.log('[ReviewService] Calculating scores...')
   const scores = calculateScore(analysis)
@@ -22,8 +22,8 @@ const runAgents = async (resume, options = {}) => {
   // ── Build RAG context (runs in parallel for speed) ──
   console.log('[ReviewService] Building RAG context...')
   const [jdContext, peerContext] = await Promise.all([
-    jdText ? buildJDContext(jdText, analysis) : Promise.resolve(null),
-    buildPeerContext(resume, analysis, reviewId),
+    jdText ? buildJDContext(jdText, resume) : Promise.resolve(null),
+    buildPeerContext(resume, scores, reviewId),
   ])
 
   // Merge into unified ragContext for agents
@@ -60,6 +60,7 @@ const runAgents = async (resume, options = {}) => {
   report.ragContext = {
     jdAnalysis: jdContext ? {
       jdMatchScore:    jdContext.jdMatchScore,
+      method:          jdContext.method,
       matchedKeywords: jdContext.matchedKeywords,
       missingKeywords: jdContext.missingKeywords,
       topPriority:     jdContext.topPriority,
@@ -81,7 +82,7 @@ const runAgents = async (resume, options = {}) => {
     } : null,
   }
 
-  return { report, analysis, scores }
+  return { report, scores }
 }
 
 // ─── Guest analysis ───────────────────────────────────────────────────────────
@@ -105,7 +106,7 @@ export const analyzeGuest = async (file, options = {}) => {
 // ─── Authenticated analysis (saves to DB + stores embedding) ─────────────────
 export const analyzeAndSave = async (file, userId, options = {}) => {
   const resume = await processUploadedResume(file)
-  const { report, analysis, scores } = await runAgents(resume, options)
+  const { report, scores } = await runAgents(resume, options)
 
   const saved = await prisma.review.create({
     data: {
@@ -118,7 +119,7 @@ export const analyzeAndSave = async (file, userId, options = {}) => {
   })
 
   // Store resume embedding for future peer RAG (non-blocking)
-  storeResumeEmbedding({ reviewId: saved.id, resume, analysis, scores })
+  storeResumeEmbedding({ reviewId: saved.id, resume, scores })
     .catch(err => console.warn('[ReviewService] Embedding store failed:', err.message))
 
   return {

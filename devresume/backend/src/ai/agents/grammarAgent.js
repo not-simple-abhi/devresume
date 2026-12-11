@@ -3,7 +3,7 @@ import { grammarSystemPrompt, grammarUserPrompt } from '../prompts/grammar.promp
 
 export const analyzeGrammar = async (resume, analysis, scores) => {
   try {
-    return await callAI(grammarSystemPrompt, grammarUserPrompt(resume, analysis, scores));
+    return await callAI(grammarSystemPrompt, grammarUserPrompt(resume, analysis, scores), 1);
   } catch (error) {
     console.error('[Grammar Agent] Error:', error.message);
     return {

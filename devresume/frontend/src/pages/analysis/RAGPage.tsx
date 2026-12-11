@@ -43,12 +43,18 @@ export default function RAGPage() {
       </header>
 
       <div className="score-sheet">
-        {jd && <div className="score-tile note-pink"><span className="editorial-label">JOB MATCH</span><p>{jd.jdMatchScore}<small>%</small></p></div>}
+        {jd?.jdMatchScore != null && <div className="score-tile note-pink"><span className="editorial-label">POSTING PHRASES FOUND</span><p>{jd.jdMatchScore}<small>%</small></p></div>}
         {hasPeers && <div className="score-tile note-mint"><span className="editorial-label">PEER PROFILES</span><p>{rag.peerCount}</p></div>}
       </div>
 
       {/* ── JD-RAG Section ── */}
-      {jd && (
+      {jd?.jdMatchScore === null && (
+        <Card>
+          <h2 className="font-semibold">Posting match unavailable</h2>
+          <p className="mt-2 text-sm text-gray-500">Try a posting with a clear requirements section or a labeled skills list.</p>
+        </Card>
+      )}
+      {jd?.jdMatchScore != null && (
         <Card className="border-blue-100 dark:border-blue-900/60 shadow-sm animate-fade-scale">
           <div className="flex items-start justify-between gap-4 mb-6 pb-4 border-b border-gray-100 dark:border-gray-800">
             <div className="flex items-center gap-3">
@@ -57,10 +63,12 @@ export default function RAGPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">Job description keywords</h2>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">Job posting phrases</h2>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {jd.totalJDKeywords} skills and terms found in the job description.
+                  {jd.method === 'labeled-skills'
+                    ? 'Matched phrases from the labeled skills lists in the posting.'
+                    : 'Checks for the posting’s wording in the extracted resume text.'}
                 </p>
               </div>
             </div>
@@ -69,14 +77,14 @@ export default function RAGPage() {
               <span className="text-2xl font-black font-mono-data text-emerald-600 dark:text-emerald-400">
                 {jd.matchedKeywords.length}/{jd.totalJDKeywords}
               </span>
-              <p className="text-[10px] font-semibold text-gray-400">Keywords Aligned</p>
+              <p className="text-[10px] font-semibold text-gray-400">Phrases found</p>
             </div>
           </div>
 
           {/* Progress bar */}
           <div className="mb-6">
             <div className="flex justify-between items-center mb-1.5 text-xs">
-              <span className="font-semibold text-gray-700 dark:text-gray-300">Role Coverage Match</span>
+              <span className="font-semibold text-gray-700 dark:text-gray-300">Text match</span>
               <span className="font-bold font-mono-data text-emerald-600 dark:text-emerald-400">{jd.jdMatchScore}%</span>
             </div>
             <ProgressBar
@@ -92,7 +100,7 @@ export default function RAGPage() {
               <div className="flex items-center gap-2 mb-3">
                 <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <h3 className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
-                  Matched Skills in Resume ({jd.matchedKeywords.length})
+                  Found in resume ({jd.matchedKeywords.length})
                 </h3>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -112,7 +120,7 @@ export default function RAGPage() {
               <div className="flex items-center gap-2 mb-3">
                 <XCircle size={15} className="text-red-600 dark:text-red-400 shrink-0" />
                 <h3 className="text-xs font-bold text-red-800 dark:text-red-300 uppercase tracking-wider">
-                  Missing from Target JD ({jd.missingKeywords.length})
+                  Wording to review ({jd.missingKeywords.length})
                 </h3>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -135,7 +143,7 @@ export default function RAGPage() {
                 <div className="flex items-center gap-2">
                   <Zap size={16} className="text-amber-600 dark:text-amber-400" />
                   <span className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider">
-                    Highest-Impact JD Gaps — Address First
+                    Required phrases to review
                   </span>
                 </div>
                 <button
@@ -146,7 +154,7 @@ export default function RAGPage() {
                 </button>
               </div>
               <p className="text-xs text-amber-800 dark:text-amber-300/80 mb-3 leading-relaxed">
-                These skills carry high weight for this exact position. Demonstrating these on your resume yields the highest interview conversion boost:
+                If you have relevant experience, describe where you used these skills or met these requirements.
               </p>
               <div className="flex flex-wrap gap-2">
                 {jd.topPriority.map((k) => (
@@ -176,7 +184,7 @@ export default function RAGPage() {
                   <h2 className="text-lg font-bold text-gray-900 dark:text-white">Peer benchmarks</h2>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Compared with {rag.peerCount} similar {det?.intelligence?.domain || ''} engineer profiles.
+                  Compared with {rag.peerCount} profiles with similar skills.
                 </p>
               </div>
             </div>
@@ -188,7 +196,7 @@ export default function RAGPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
               {/* Overall Score */}
               <div className="bg-gray-50 dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800 text-center">
-                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Overall Match Score</p>
+                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Overall Resume Score</p>
                 <div className="flex items-baseline justify-center gap-2">
                   <span className="text-2xl font-black font-mono-data text-blue-600 dark:text-blue-400">
                     {det?.overall ?? 0}
@@ -236,7 +244,7 @@ export default function RAGPage() {
                 <p className="text-[11px] font-semibold mt-1" style={{
                   color: (det?.intelligence?.totalSkills ?? 0) >= (peerData.peerAvgSkills ?? 0) ? '#10b981' : '#f59e0b'
                 }}>
-                  {(det?.intelligence?.totalSkills ?? 0) >= (peerData.peerAvgSkills ?? 0) ? '▲ Strong Stack Depth' : '▼ Expand Skill Breadth'}
+                  {(det?.intelligence?.totalSkills ?? 0) >= (peerData.peerAvgSkills ?? 0) ? '▲ More Listed Skills' : '▼ Expand Skill Breadth'}
                 </p>
               </div>
             </div>

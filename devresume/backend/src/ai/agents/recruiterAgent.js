@@ -3,13 +3,13 @@ import { recruiterSystemPrompt, recruiterUserPrompt } from '../prompts/recruiter
 
 export const analyzeRecruiter = async (resume, analysis, scores, ragContext = null) => {
   try {
-    return await callAI(recruiterSystemPrompt, recruiterUserPrompt(resume, analysis, scores, ragContext))
+    return await callAI(recruiterSystemPrompt, recruiterUserPrompt(resume, analysis, scores, ragContext), 1)
   } catch (error) {
     console.error('[Recruiter Agent] Error:', error.message)
     return {
       summary: 'Could not complete recruiter analysis at this time.',
       strengths: [],
-      weaknesses: ['Analysis unavailable'],
+      weaknesses: [],
       standout_points: [],
       red_flags: [],
       interview_readiness: 'needs_work',

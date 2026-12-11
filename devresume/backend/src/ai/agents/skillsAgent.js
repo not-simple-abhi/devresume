@@ -3,7 +3,7 @@ import { skillsSystemPrompt, skillsUserPrompt } from '../prompts/skills.prompt.j
 
 export const analyzeSkills = async (resume, analysis, scores, ragContext = null) => {
   try {
-    return await callAI(skillsSystemPrompt, skillsUserPrompt(resume, analysis, scores, ragContext))
+    return await callAI(skillsSystemPrompt, skillsUserPrompt(resume, analysis, scores, ragContext), 1)
   } catch (error) {
     console.error('[Skills Agent] Error:', error.message)
     return {

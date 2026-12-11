@@ -14,7 +14,10 @@ export default function ResumeDropzone({ file, onChange, onError, disabled }: Re
     accept: {
       'application/pdf': ['.pdf'],
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
-      'application/msword': ['.doc'],
+      'text/plain': ['.txt'],
+      'text/markdown': ['.md'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png'],
     },
     maxSize: 5 * 1024 * 1024,
     multiple: false,
@@ -22,7 +25,7 @@ export default function ResumeDropzone({ file, onChange, onError, disabled }: Re
     noKeyboard: true,
     disabled,
     onDropAccepted: ([accepted]) => onChange(accepted),
-    onDropRejected: () => onError('Choose one PDF, DOCX, or DOC file up to 5 MB.'),
+    onDropRejected: () => onError('Choose one PDF, DOCX, TXT, Markdown, JPG, or PNG file up to 5 MB.'),
   })
 
   return (
@@ -41,7 +44,7 @@ export default function ResumeDropzone({ file, onChange, onError, disabled }: Re
         <button type="button" className="drop-trigger" onClick={open} disabled={disabled}>
           <span className="paper-icon"><Paperclip size={24} /></span>
           <strong>{isDragActive ? 'Drop your resume here' : 'Drop your resume or browse files'}</strong>
-          <span>PDF, DOCX, or DOC · Up to 5 MB</span>
+          <span>PDF, DOCX, TXT, Markdown, JPG, or PNG · Up to 5 MB</span>
         </button>
       )}
     </div>

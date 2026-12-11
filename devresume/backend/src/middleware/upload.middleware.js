@@ -1,6 +1,7 @@
 import multer from 'multer';
 import path from 'path';
 import { config } from '../config/env.js';
+import { allowedResumeFormats, resumeExtensions } from '../parsers/resumeFormats.js';
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -13,18 +14,17 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = ['.pdf', '.docx', '.doc'];
   const ext = path.extname(file.originalname).toLowerCase();
 
-  if (allowedTypes.includes(ext)) {
+  if (resumeExtensions.includes(ext)) {
     cb(null, true);
   } else {
-    cb(new multer.MulterError('LIMIT_UNEXPECTED_FILE', 'Only PDF and DOCX files are allowed'));
+    cb(Object.assign(new Error(`Choose ${allowedResumeFormats}.`), { statusCode: 400 }));
   }
 };
 
 export const uploadMiddleware = multer({
   storage,
   fileFilter,
-  limits: { fileSize: config.maxFileSize },
+  limits: { fileSize: config.maxFileSize, fieldSize: 48000 },
 });

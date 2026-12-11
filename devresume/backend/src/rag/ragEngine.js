@@ -1,6 +1,6 @@
 /**
  * RAG Engine — core embedding + retrieval primitives
- * All three RAG pipelines (JD, Resume, Company) use these.
+ * Used for resume peer comparisons, keyword search, and company context.
  */
 
 import { Prisma } from '@prisma/client'
@@ -15,6 +15,7 @@ export const embedText = async (text, inputType = 'search_query') => {
 
   const res = await fetch('https://api.cohere.com/v1/embed', {
     method: 'POST',
+    signal: AbortSignal.timeout(8000),
     headers: {
       'Authorization': `Bearer ${COHERE_API_KEY}`,
       'Content-Type':  'application/json',
@@ -98,43 +99,18 @@ export const searchKeywords = async (queryText, { threshold = 0.40, limit = 15, 
   }))
 }
 
-// ─── JD-RAG: extract structured skill signals from a job description ────────
-export const retrieveJDContext = async (jdText) => {
-  console.log('[RAG] Retrieving JD context...')
-
-  // Embed the full JD
-  const jdEmb = await embedText(jdText, 'search_query')
-  const vec   = toVec(jdEmb)
-
-  // Find keywords most semantically similar to the JD
-  const jdKeywords = await prisma.$queryRawUnsafe(`
-    SELECT k.keyword, k.category, k.weight,
-           ROUND((1 - (k.embedding <=> $1::vector))::numeric, 3) AS similarity
-    FROM   keywords k
-    WHERE  k.embedding IS NOT NULL
-      AND  1 - (k.embedding <=> $1::vector) >= 0.35
-    ORDER  BY k.embedding <=> $1::vector
-    LIMIT  30
-  `, vec)
-
-  const matched  = jdKeywords.map(k => ({ keyword: k.keyword, category: k.category, weight: k.weight, similarity: parseFloat(k.similarity) }))
-  const matchedSet = new Set(matched.map(k => k.keyword.toLowerCase()))
-
-  console.log(`[RAG] JD matched ${matched.length} keywords from DB`)
-  return { matched, matchedSet, jdEmbedding: jdEmb }
-}
-
 // ─── Resume-RAG: find similar past resumes ────────────────────────────────
 export const findSimilarResumes = async (resumeEmbedding, { domain, limit = 3, excludeReviewId = null } = {}) => {
   const vec = toVec(resumeEmbedding)
 
-  const exclude = excludeReviewId ? Prisma.sql`AND review_id != ${excludeReviewId}` : Prisma.empty
+  const exclude = excludeReviewId ? Prisma.sql`AND re.review_id != ${excludeReviewId}` : Prisma.empty
 
   const results = await prisma.$queryRaw`
     SELECT re.review_id, re.domain, re.overall_score, re.ats_score,
            re.skill_count, re.resume_summary,
            1 - (re.embedding <=> ${vec}::vector) AS similarity
     FROM   resume_embeddings re
+    JOIN   reviews r ON r.id = re.review_id
     WHERE  re.embedding IS NOT NULL
       AND  LOWER(re.domain) = LOWER(${domain})
       ${exclude}
@@ -155,18 +131,15 @@ export const findSimilarResumes = async (resumeEmbedding, { domain, limit = 3, e
 }
 
 // ─── Resume-RAG: store a resume embedding after analysis ──────────────────
-export const storeResumeEmbedding = async ({ reviewId, resume, analysis, scores }) => {
-  try {
-    // Build a rich summary text to embed
-    const summaryText = [
-      `${analysis.keywords.detectedDomain} engineer`,
-      `Skills: ${resume.skills.slice(0, 15).join(', ')}`,
-      `Experience: ${resume.experience.length} entries`,
-      `Projects: ${resume.projects.length} projects`,
-      `Keyword coverage: ${analysis.keywords.coveragePercent}%`,
-      `Matched: ${analysis.keywords.matchedKeywords.slice(0, 10).join(', ')}`,
-    ].join('. ')
+export const peerEmbeddingGroup = (version) => `general-v${version}`
 
+export const peerSummary = (resume) => `Skills: ${resume.skills.slice(0, 15).join(', ')}`
+
+export const storeResumeEmbedding = async ({ reviewId, resume, scores }) => {
+  if (resume.skills.length < 3) return
+
+  try {
+    const summaryText = peerSummary(resume)
     const emb = await embedText(summaryText, 'search_document')
     const vec = toVec(emb)
 
@@ -181,7 +154,7 @@ export const storeResumeEmbedding = async ({ reviewId, resume, analysis, scores 
         skill_count   = EXCLUDED.skill_count,
         resume_summary = EXCLUDED.resume_summary,
         embedding     = EXCLUDED.embedding
-    `, reviewId, analysis.keywords.detectedDomain, scores.overall, scores.atsScore,
+    `, reviewId, peerEmbeddingGroup(scores.version), scores.overall, scores.atsScore,
        resume.skills.length, summaryText, vec)
 
     console.log(`[RAG] Stored resume embedding for review ${reviewId}`)

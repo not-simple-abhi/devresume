@@ -30,12 +30,15 @@ function DeltaBadge({ value }: { value: number }) {
 }
 
 function CompareResultView({ result }: { result: CompareResult }) {
-  const r1Stronger = result.review1.overallScore > result.review2.overallScore
-  const r2Stronger = result.review2.overallScore > result.review1.overallScore
+  const r1Stronger = result.differences !== null && result.review1.overallScore > result.review2.overallScore
+  const r2Stronger = result.differences !== null && result.review2.overallScore > result.review1.overallScore
 
   const breakdown1 = result.review1.detailedScores ?? {}
   const breakdown2 = result.review2.detailedScores ?? {}
-  const allKeys = Array.from(new Set([...Object.keys(breakdown1), ...Object.keys(breakdown2)]))
+  const { scoreWeights: weights1 } = result.review1
+  const { scoreWeights: weights2 } = result.review2
+  const allKeys = [...new Set([...Object.keys(breakdown1), ...Object.keys(breakdown2)])]
+    .filter(key => weights1?.[key] !== 0 || weights2?.[key] !== 0)
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -72,8 +75,7 @@ function CompareResultView({ result }: { result: CompareResult }) {
         })}
       </div>
 
-      {/* Score deltas */}
-      <Card>
+      {result.differences && <Card>
         <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-4 pb-3 border-b border-gray-50 dark:border-gray-800">
           Score Differences
         </h3>
@@ -87,33 +89,35 @@ function CompareResultView({ result }: { result: CompareResult }) {
             <DeltaBadge value={result.differences.atsScore} />
           </div>
         </div>
-      </Card>
+      </Card>}
 
       {/* Breakdown comparison */}
-      {allKeys.length > 0 && (
+      {result.differences && allKeys.length > 0 && (
         <Card>
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-4 pb-3 border-b border-gray-50 dark:border-gray-800">
             Breakdown Comparison
           </h3>
           <div className="space-y-4">
             {allKeys.map((key) => {
-              const v1 = (breakdown1[key] ?? 0) as number
-              const v2 = (breakdown2[key] ?? 0) as number
+              const max1 = weights1?.[key] ?? 100
+              const max2 = weights2?.[key] ?? 100
+              const v1 = max1 > 0 ? Math.round(100 * (breakdown1[key] ?? 0) / max1) : null
+              const v2 = max2 > 0 ? Math.round(100 * (breakdown2[key] ?? 0) / max2) : null
               const label = key.replace(/([A-Z])/g, ' $1').replace(/\b\w/g, c => c.toUpperCase()).trim()
               return (
                 <div key={key}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs text-gray-600 dark:text-gray-400">{label}</span>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-mono-data font-semibold text-gray-700 dark:text-gray-300 w-8 text-right">{v1}</span>
+                      <span className="text-xs font-mono-data font-semibold text-gray-700 dark:text-gray-300 w-8 text-right">{v1 === null ? '—' : `${v1}%`}</span>
                       <span className="text-[10px] text-gray-400 dark:text-gray-500">vs</span>
-                      <span className="text-xs font-mono-data font-semibold text-gray-700 dark:text-gray-300 w-8">{v2}</span>
-                      <DeltaBadge value={v2 - v1} />
+                      <span className="text-xs font-mono-data font-semibold text-gray-700 dark:text-gray-300 w-8">{v2 === null ? '—' : `${v2}%`}</span>
+                      {v1 !== null && v2 !== null && <DeltaBadge value={v2 - v1} />}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <ProgressBar value={v1} max={100} color="#2563eb" height="sm" />
-                    <ProgressBar value={v2} max={100} color="#3b82f6" height="sm" />
+                    <div>{v1 !== null && <ProgressBar value={v1} max={100} color="#2563eb" height="sm" />}</div>
+                    <div>{v2 !== null && <ProgressBar value={v2} max={100} color="#3b82f6" height="sm" />}</div>
                   </div>
                 </div>
               )

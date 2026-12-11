@@ -1,63 +1,28 @@
-/**
- * Checks ATS parse-ability signals that no other analyzer covers:
- * - Standard section headings detectable
- * - Dates in parseable format
- * - No column/table layout signals
- * - Contact info in header (not buried)
- */
-
-const STANDARD_SECTIONS = ['education','experience','skills','projects','work','internship','summary','objective']
-const DATE_REGEX         = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}\b|\b\d{4}\s*[-–]\s*(\d{4}|present)\b/gi
-const COLUMN_SIGNALS     = /(.{5,40})\s{4,}(.{5,40})/g  // two blocks separated by lots of spaces → likely columns
+import { DATE } from '../resumeSignals.js'
 
 export const analyzeATSFormat = (resume) => {
-  const rawText    = resume.rawText || ''
-  const lower      = rawText.toLowerCase()
+  const rawText = resume.rawText || ''
+  const sectionsFound = resume.headingsFound || []
+  const hasColumnLayout = Boolean(resume.hasColumns) || rawText.split('\n').filter(line => /\S {4,}\S/.test(line)).length > 3
+  const dateMatches = [...rawText.matchAll(new RegExp(DATE.source, 'giu'))].length
+  const firstBlock = rawText.split('\n').filter(line => line.trim()).slice(0, 10).join('\n')
+  const hasContactInHeader = [resume.email, resume.phone].some(value => value && firstBlock.includes(value))
+  const needsOCR = Boolean(resume.ocrPages)
   const deductions = []
-  let earnedScore  = 0
+  const sectionScore = Math.min(sectionsFound.length * 2, 4)
 
-  // ── Section heading detection ──
-  const sectionsFound = STANDARD_SECTIONS.filter(s => lower.includes(s))
-  const sectionScore  = Math.min(sectionsFound.length, 4)  // max 4 points
-  earnedScore += sectionScore
-  if (sectionScore < 2) {
-    deductions.push({ reason: 'Few recognisable section headings — ATS may not parse correctly', points: -4 })
-  }
-
-  // ── Parseable dates ──
-  const dateMatches = rawText.match(DATE_REGEX) || []
-  if (dateMatches.length > 0) {
-    earnedScore += 3
-  } else {
-    deductions.push({ reason: 'No parseable dates found — use "Jan 2022 – Present" format', points: -3 })
-  }
-
-  // ── Column/table layout signal ──
-  const columnLines = rawText.split('\n').filter(l => COLUMN_SIGNALS.test(l))
-  if (columnLines.length > 3) {
-    deductions.push({ reason: 'Possible multi-column layout — ATS systems often fail on columns', points: -3 })
-  } else {
-    earnedScore += 3
-  }
-
-  // ── Contact in first 10 lines ──
-  const firstBlock = rawText.split('\n').slice(0, 10).join(' ')
-  const hasContactInHeader =
-    /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/.test(firstBlock) ||
-    /(\+?\d[\d\s\-]{8,})/.test(firstBlock)
-
-  if (hasContactInHeader) {
-    earnedScore += 2
-  } else {
-    deductions.push({ reason: 'Contact info not found near top of resume', points: -2 })
-  }
+  if (sectionScore < 4) deductions.push({ reason: 'Use clear section headings so your information can be found', points: sectionScore - 4 })
+  if (!dateMatches) deductions.push({ reason: 'Use readable dates, such as Jan 2022 – Present', points: -2 })
+  if (!hasContactInHeader) deductions.push({ reason: 'Place your contact details near the top of your resume', points: -2 })
+  if (needsOCR) deductions.push({ reason: 'Some text required image recognition. Use a searchable copy for automated screening.', points: -2 })
+  else if (hasColumnLayout) deductions.push({ reason: 'Check whether the layout reads in the intended order when copied as plain text', points: -2 })
 
   return {
-    maxScore:       12,
-    earnedScore:    Math.min(earnedScore, 12),
+    maxScore: 10,
+    earnedScore: sectionScore + 2 * Number(Boolean(dateMatches)) + 2 * Number(hasContactInHeader) + 2 * Number(!hasColumnLayout && !needsOCR),
     sectionsFound,
-    dateMatches:    dateMatches.length,
-    hasColumnLayout: columnLines.length > 3,
+    dateMatches,
+    hasColumnLayout,
     hasContactInHeader,
     deductions,
   }

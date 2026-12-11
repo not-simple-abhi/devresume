@@ -9,11 +9,11 @@ const TOOLS      = ['git','github','gitlab','jira','figma','postman','vscode','w
 
 const fallbackCategorize = (skill) => {
   const s = skill.toLowerCase().trim()
-  if (LANGUAGES.some(l  => s === l || s.startsWith(l))) return 'language'
-  if (FRAMEWORKS.some(f => s.includes(f)))               return 'framework'
-  if (DATABASES.some(d  => s.includes(d)))               return 'database'
-  if (CLOUD.some(c      => s.includes(c)))               return 'cloud'
-  if (TOOLS.some(t      => s.includes(t)))               return 'tools'
+  if (LANGUAGES.some(l  => s === l.trim())) return 'language'
+  if (FRAMEWORKS.some(f => s === f))               return 'framework'
+  if (DATABASES.some(d  => s === d))               return 'database'
+  if (CLOUD.some(c      => s === c))               return 'cloud'
+  if (TOOLS.some(t      => s === t))               return 'tools'
   return 'other'
 }
 
@@ -67,30 +67,10 @@ export const analyzeSkills = (resume) => {
     hasDuplicates: duplicates.length > 0,
   }
 
-  let earnedScore = 0
+  const earnedScore = (checks.hasSkills ? 10 : 0) + (uniqueSkills.length >= 3 ? 5 : 0)
 
-  if (checks.hasSkills)     earnedScore += 3
-  else deductions.push({ reason: 'No skills listed', points: -3 })
-
-  if (checks.hasFivePlus)   earnedScore += 2
-  else deductions.push({ reason: 'Fewer than 5 skills — add more', points: -2 })
-
-  if (checks.hasTenPlus)    earnedScore += 2
-  else deductions.push({ reason: 'Fewer than 10 skills — strong resumes have 10-20', points: -2 })
-
-  if (checks.hasLanguages)  earnedScore += 2
-  else deductions.push({ reason: 'No programming languages listed', points: -2 })
-
-  if (checks.hasFrameworks) earnedScore += 2
-  else deductions.push({ reason: 'No frameworks listed', points: -2 })
-
-  if (checks.hasDatabases)  earnedScore += 2
-  else deductions.push({ reason: 'No databases listed', points: -2 })
-
-  if (checks.hasDuplicates)
-    deductions.push({ reason: `Duplicate skills: ${duplicates.join(', ')}`, points: -2 })
-  else
-    earnedScore += 2
+  if (!checks.hasSkills) deductions.push({ reason: 'Make your core skills easy to find', points: -10 })
+  else if (uniqueSkills.length < 3) deductions.push({ reason: 'Add a few more relevant skills you can demonstrate', points: -5 })
 
   return {
     maxScore:    15,

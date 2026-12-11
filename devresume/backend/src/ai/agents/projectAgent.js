@@ -3,7 +3,7 @@ import { projectSystemPrompt, projectUserPrompt } from '../prompts/project.promp
 
 export const analyzeProjects = async (resume, analysis, scores, ragContext = null) => {
   try {
-    return await callAI(projectSystemPrompt, projectUserPrompt(resume, analysis, scores, ragContext))
+    return await callAI(projectSystemPrompt, projectUserPrompt(resume, analysis, scores, ragContext), 1)
   } catch (error) {
     console.error('[Project Agent] Error:', error.message)
     return {

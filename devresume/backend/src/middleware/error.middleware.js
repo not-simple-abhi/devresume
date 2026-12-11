@@ -1,4 +1,5 @@
 import multer from 'multer';
+import { allowedResumeFormats } from '../parsers/resumeFormats.js';
 
 export const errorMiddleware = (err, req, res, next) => {
   console.error('Error:', err.message);
@@ -14,35 +15,12 @@ export const errorMiddleware = (err, req, res, next) => {
     if (err.code === 'LIMIT_UNEXPECTED_FILE') {
       return res.status(400).json({
         success: false,
-        message: 'Only PDF and DOCX files are allowed.',
+        message: `Attach one resume file. Choose ${allowedResumeFormats}.`,
       });
     }
     return res.status(400).json({
       success: false,
       message: `Upload error: ${err.message}`,
-    });
-  }
-
-  
-  if (err.message && err.message.includes('Only PDF and DOCX')) {
-    return res.status(400).json({
-      success: false,
-      message: err.message,
-    });
-  }
-
-  
-  if (err.message && err.message.includes('Could not extract readable text')) {
-    return res.status(422).json({
-      success: false,
-      message: err.message,
-    });
-  }
-
-  if (err.message && err.message.includes('Unsupported file format')) {
-    return res.status(400).json({
-      success: false,
-      message: err.message,
     });
   }
 

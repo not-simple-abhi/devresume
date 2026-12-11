@@ -7,7 +7,7 @@ import { useAnalyzeGuest, useAnalyzeAndSave } from '@/hooks/useReview'
 import Button from '@/components/ui/Button'
 import ResumeDropzone from '@/components/ui/ResumeDropzone'
 
-const examplePosting = 'We’re looking for a frontend engineer to build accessible React and TypeScript interfaces. You’ll write component tests, improve page performance, and collaborate with designers to ship and measure new features.'
+const examplePosting = 'We’re hiring an operations coordinator to support a community program.\nRequired skills: budget tracking, vendor coordination, event scheduling.\nPreferred skills: volunteer onboarding, grant reporting.'
 
 export default function UploadPage() {
   const { isAuthenticated } = useAuthStore()
@@ -63,11 +63,13 @@ export default function UploadPage() {
           <h2>Your resume</h2>
           <ResumeDropzone file={file} disabled={pending} onError={setError} onChange={(next) => { setFile(next); setError('') }} />
 
+          <p className="text-sm text-[var(--text-secondary)]">Scans and photos are sent to an AI provider for text extraction.</p>
+
           <details className="posting-details">
             <summary><span>Target a specific job <small>Optional</small></span><ChevronDown size={18} /></summary>
             <div className="posting-content">
               <label htmlFor="job-description">Job description</label>
-              <textarea id="job-description" rows={5} value={jobDescription} disabled={pending} placeholder="Paste the responsibilities and requirements from the job posting…" onChange={(e) => { setJobDescription(e.target.value); setError('') }} />
+              <textarea id="job-description" rows={5} maxLength={12000} value={jobDescription} disabled={pending} placeholder="Paste the responsibilities and requirements from the job posting…" onChange={(e) => { setJobDescription(e.target.value); setError('') }} />
               <button type="button" className="text-link" disabled={pending} onClick={() => { setJobDescription(examplePosting); setError('') }}>Use an example posting <ArrowRight size={15} /></button>
             </div>
           </details>
